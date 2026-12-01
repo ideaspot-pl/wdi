@@ -1,0 +1,317 @@
+<!doctype html>
+<html lang="pl">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Moja lista zadań</title>
+<style> * {
+    box-sizing: border-box
+}
+
+body {
+    font: 16px system-ui;
+    background: #f3f6f5;
+    color: #233b36;
+    margin: 0;
+    padding: 24px
+}
+
+main {
+    max-width: 760px;
+    margin: auto;
+    background: white;
+    border-radius: 20px;
+    padding: 24px;
+    box-shadow: 0 8px 40px #183b2010
+}
+
+h1 {
+    margin: 0
+}
+
+small {
+    color: #64756e
+}
+
+input, select, button {
+    font: inherit;
+    padding: 10px;
+    border: 1px solid #cbd8d2;
+    border-radius: 9px;
+    background: white;
+    color: inherit
+}
+
+button {
+    cursor: pointer
+}
+
+button:hover {
+    background: #e8f4ef
+}
+
+.primary, .active {
+    background: #087f69;
+    color: white;
+    border-color: #087f69
+}
+
+.line {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+    margin: 12px 0
+}
+
+.wide {
+    width: 100%
+}
+
+.stats {
+    display: flex;
+    gap: 10px;
+    margin: 24px 0 10px
+}
+
+.stat {
+    flex: 1;
+    background: #f2f7f5;
+    padding: 12px;
+    border-radius: 12px
+}
+
+.stat strong {
+    display: block;
+    font-size: 26px
+}
+
+progress {
+    width: 100%;
+    accent-color: #087f69
+}
+
+article {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    border-bottom: 1px solid #e1e9e5;
+    padding: 14px 0
+}
+
+.content {
+    flex: 1;
+    min-width: 0;
+    overflow-wrap: anywhere
+}
+
+.done .name {
+    text-decoration: line-through;
+    color: #78857e
+}
+
+.tag {
+    font-size: 12px;
+    color: #087f69
+}
+
+.high {
+    color: #b52e35
+}
+
+.medium {
+    color: #946400
+}
+
+.empty {
+    text-align: center;
+    padding: 30px;
+    color: #64756e
+}
+
+footer {
+    margin-top: 20px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px
+}
+
+#notice {
+    color: #a33
+}
+
+@media (max-width: 500px) {
+    body {
+        padding: 8px
+    }
+
+    main {
+        padding: 16px
+    }
+
+    .stat {
+        padding: 8px;
+        font-size: 12px
+    }
+
+    button, input, select {
+        font-size: 14px
+    }
+}</style>
+<main><h1>Moje zadania</h1><small id="today"></small>
+    <div class="stats" id="stats"></div>
+    <small id="pct"></small>
+    <progress id="progress" max="100" value="0"></progress>
+    <form id="add">
+        <div class="line"><input class="wide" id="name" placeholder="Co masz do zrobienia?" required
+                                 maxlength="300"><select id="priority" aria-label="Priorytet">
+            <option value="low">Niski</option>
+            <option value="medium" selected>Średni</option>
+            <option value="high">Wysoki</option>
+        </select><input type="date" id="date" aria-label="Termin">
+            <button class="primary">＋ Dodaj</button>
+        </div>
+    </form>
+    <input class="wide" id="search" placeholder="Szukaj zadań…">
+    <div class="line" id="tabs"></div>
+    <section id="tasks"></section>
+    <footer><small id="count"></small>
+        <button id="clear">Usuń ukończone</button>
+    </footer>
+    <small id="notice" role="status"></small></main>
+<script>
+  const $ = id => document.getElementById(id), key = 'todo_pl_v1',
+    labels = {low: 'Niski', medium: 'Średni', high: 'Wysoki'};
+  let tasks = [], filter = 'all', editing = null;
+  try {
+    tasks = JSON.parse(localStorage.getItem(key) || '[]');
+    if (!Array.isArray(tasks)) tasks = []
+  } catch (e) {
+    $('notice').textContent = 'Zapis lokalny jest niedostępny.'
+  }
+
+  function save() {
+    try {
+      localStorage.setItem(key, JSON.stringify(tasks))
+    } catch (e) {
+      $('notice').textContent = 'Nie udało się zapisać zadań lokalnie.'
+    }
+  }
+
+  function el(tag, text, cls) {
+    let n = document.createElement(tag);
+    if (text != null) n.textContent = text;
+    if (cls) n.className = cls;
+    return n
+  }
+
+  function btn(text, fn, cls) {
+    let b = el('button', text, cls);
+    b.type = 'button';
+    b.onclick = fn;
+    return b
+  }
+
+  function render() {
+    let done = tasks.filter(t => t.done).length, total = tasks.length, p = total ? Math.round(done / total * 100) : 0;
+    $('stats').replaceChildren();
+    for (let [label, num] of [['Wszystkie', total], ['Do zrobienia', total - done], ['Ukończone', done]]) {
+      let s = el('div', label, 'stat');
+      s.append(el('strong', num));
+      $('stats').append(s)
+    }
+    $('pct').textContent = 'Twój postęp: ' + p + '%';
+    $('progress').value = p;
+    $('tabs').replaceChildren();
+    for (let [k, v] of [['all', 'Wszystkie'], ['active', 'Do zrobienia'], ['done', 'Ukończone'], ['high', 'Pilne']]) $('tabs').append(btn(v, () => {
+      filter = k;
+      editing = null;
+      render()
+    }, filter === k ? 'active' : ''));
+    $('tasks').replaceChildren();
+    let visible = tasks.filter(t => (filter === 'all' || filter === 'active' && !t.done || filter === 'done' && t.done || filter === 'high' && t.priority === 'high' && !t.done) && t.name.toLocaleLowerCase('pl').includes($('search').value.toLocaleLowerCase('pl')));
+    if (!visible.length) $('tasks').append(el('div', total ? 'Brak zadań w tym widoku.' : 'Dodaj pierwsze zadanie.', 'empty'));
+    for (let t of visible) {
+      let a = el('article', null, t.done ? 'done' : ''), c = el('div', null, 'content'), check = el('input');
+      check.type = 'checkbox';
+      check.checked = t.done;
+      check.setAttribute('aria-label', 'Zmień status');
+      check.onchange = () => {
+        t.done = check.checked;
+        save();
+        render()
+      };
+      a.append(check, c);
+      if (editing === t.id) {
+        let n = el('input');
+        n.value = t.name;
+        n.className = 'wide';
+        let pr = $('priority').cloneNode(true);
+        pr.removeAttribute('id');
+        pr.value = t.priority;
+        let d = el('input');
+        d.type = 'date';
+        d.value = t.date;
+        c.append(n, pr, d, btn('Zapisz', () => {
+          if (!n.value.trim()) return;
+          t.name = n.value.trim();
+          t.priority = pr.value;
+          t.date = d.value;
+          editing = null;
+          save();
+          render()
+        }), btn('Anuluj', () => {
+          editing = null;
+          render()
+        }))
+      } else {
+        c.append(el('div', t.name, 'name'), el('span', labels[t.priority] + (t.date ? ' · ' + t.date.split('-').reverse().join('.') : ''), 'tag ' + t.priority));
+        a.append(btn('Edytuj', () => {
+          editing = t.id;
+          render()
+        }), btn('×', () => {
+          tasks = tasks.filter(x => x !== t);
+          save();
+          render()
+        }))
+      }
+      $('tasks').append(a)
+    }
+    $('count').textContent = 'Pozostało: ' + (total - done);
+    $('clear').disabled = !done
+  }
+
+  $('today').textContent = new Date().toLocaleDateString('pl-PL', {
+    weekday: 'long',
+    day: 'numeric',
+    month: 'long',
+    year: 'numeric'
+  });
+  $('add').onsubmit = e => {
+    e.preventDefault();
+    let n = $('name');
+    if (!n.value.trim()) return;
+    tasks.unshift({
+      id: Date.now().toString(36) + Math.random().toString(36).slice(2),
+      name: n.value.trim(),
+      priority: $('priority').value,
+      date: $('date').value,
+      done: false
+    });
+    n.value = '';
+    $('date').value = '';
+    $('search').value = '';
+    filter = 'all';
+    save();
+    render();
+    n.focus()
+  };
+  $('search').oninput = render;
+  $('clear').onclick = () => {
+    if (confirm('Usunąć wszystkie ukończone zadania?')) {
+      tasks = tasks.filter(t => !t.done);
+      save();
+      render()
+    }
+  };
+  render();</script>
+</html>

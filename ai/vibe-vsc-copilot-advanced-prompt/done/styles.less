@@ -1,0 +1,136 @@
+@page-background: #f5f4f0;
+@ink: #292a35;
+@accent: #6758d8;
+@accent-hover: #5546c1;
+@line: #ecebf0;
+
+body {
+  min-height: 100vh;
+  background:
+    radial-gradient(ellipse at 50% 0, fade(@accent, 7%), transparent 48%),
+    @page-background;
+  color: @ink;
+}
+
+.todo-app {
+  max-width: 620px;
+  padding: clamp(1.25rem, 5vw, 2.5rem);
+  border: 1px solid fade(@ink, 6%);
+  border-radius: 1.25rem;
+  background: #fff;
+  box-shadow: 0 1.25rem 3.75rem fade(@ink, 8%);
+}
+
+.eyebrow {
+  color: @accent;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+}
+
+.form-control,
+.btn {
+  border-radius: 0.65rem;
+}
+
+.input-group > .form-control {
+  min-height: 3.1rem;
+  border-color: @line;
+  border-radius: 0.65rem 0 0 0.65rem;
+  box-shadow: none;
+
+  &:focus {
+    border-color: @accent;
+  }
+}
+
+.input-group > .btn {
+  border-radius: 0 0.65rem 0.65rem 0;
+}
+
+.btn-primary {
+  border-color: @accent;
+  background-color: @accent;
+
+  &:hover,
+  &:focus-visible {
+    border-color: @accent-hover;
+    background-color: @accent-hover;
+  }
+}
+
+.btn-group .btn {
+  border-radius: 0.55rem !important;
+}
+
+.btn-group {
+  gap: 0.35rem;
+}
+
+.filter-button.active {
+  border-color: @accent;
+  background-color: @accent;
+  color: #fff;
+}
+
+.list-group-item {
+  min-height: 3.8rem;
+  border-color: @line;
+  padding: 0.7rem 0.8rem;
+
+  &:first-child {
+    border-radius: 0.7rem 0.7rem 0 0;
+  }
+
+  &:last-child {
+    border-radius: 0 0 0.7rem 0.7rem;
+  }
+}
+
+.form-check-input {
+  width: 1.15rem;
+  height: 1.15rem;
+  cursor: pointer;
+
+  &:checked {
+    border-color: @accent;
+    background-color: @accent;
+  }
+}
+
+.todo-title {
+  overflow-wrap: anywhere;
+}
+
+.todo-title.is-completed {
+  color: #92919b;
+  text-decoration: line-through;
+}
+
+.remove-button {
+  border: 0;
+  color: #898894;
+
+  &:hover {
+    background: #fff0ef;
+    color: #bd4f48;
+  }
+}
+
+.empty-state {
+  border: 1px dashed #dedce7;
+  border-radius: 0.75rem;
+  color: @ink;
+}
+
+.empty-icon {
+  display: inline-grid;
+  width: 2.5rem;
+  height: 2.5rem;
+  margin-bottom: 0.7rem;
+  place-items: center;
+  border-radius: 50%;
+  background: fade(@accent, 10%);
+  color: @accent;
+  font-size: 1.2rem;
+}
